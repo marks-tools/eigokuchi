@@ -3,7 +3,7 @@
 // 起動できるようにする。教材データの控えは IndexedDB、音声は
 // Cache Storage（アプリ側の audio.ts が eigokuchi-audio-v1 を使用）。
 // 殻を更新したら CACHE の版を上げること。
-const CACHE = "eigokuchi-shell-v1";
+const CACHE = "eigokuchi-shell-v2";
 const SHELL = [
   "./",
   "./index.html",
