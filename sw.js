@@ -3,7 +3,7 @@
 // 起動できるようにする。教材データの控えは IndexedDB、音声は
 // Cache Storage（アプリ側の audio.ts が eigokuchi-audio-v1 を使用）。
 // 殻を更新したら CACHE の版を上げること。
-const CACHE = "eigokuchi-shell-v7";
+const CACHE = "eigokuchi-shell-v8";
 const SHELL = [
   "./",
   "./index.html",
@@ -18,7 +18,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -64,15 +64,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 殻はキャッシュ優先（無ければ通信して次回用に残す）
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
+  if (!url.pathname.startsWith(new URL("./", self.location.href).pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(request, { cache: "no-store" });
+      if (res.ok) { await cache.put(request, res.clone()); return res; }
+      const hit = await cache.match(request, { ignoreSearch: true });
+      return hit || res;
+    } catch (err) {
       const hit = await cache.match(request, { ignoreSearch: true });
       if (hit) return hit;
-      const res = await fetch(request);
-      if (res.ok) cache.put(request, res.clone());
-      return res;
-    })(),
-  );
+      throw err;
+    }
+  })());
 });
