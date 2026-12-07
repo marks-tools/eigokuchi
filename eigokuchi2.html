@@ -6,15 +6,69 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#1565c0" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-
     <title>英語口2</title>
     <link rel="stylesheet" href="./styles.css" />
     <script src="./app2.js?v=2" type="module"></script>
+    <script src="./tokun.js?v=1" type="module"></script>
   </head>
   <body>
     <div
       data-generated-space-root=""
       data-generated-space-slug="ying-yu-kou"
     ></div>
+    <script>
+      // 起動の見張り役：読み込み中が30秒続いたら一度だけ自動で読み直し、
+      // それでも直らなければ「読み込み直す」ボタンを出す。
+      // （ホーム画面アプリが凍結復帰して通信が戻らない場合の自己回復用）
+      (function () {
+        var FLAG = "eigokuchi2:watchdog-reloaded";
+        var LIMIT = 30000;
+        var started = Date.now();
+        function rootText() {
+          var el = document.querySelector("[data-generated-space-root]");
+          return el ? el.textContent || "" : "";
+        }
+        function stillLoading() {
+          return rootText().indexOf("読み込み中") !== -1;
+        }
+        function showManualButton() {
+          if (document.getElementById("eigokuchi2-watchdog")) return;
+          var box = document.createElement("div");
+          box.id = "eigokuchi2-watchdog";
+          box.style.cssText = "position:fixed;left:16px;right:16px;bottom:24px;z-index:9999;background:#fff;color:#222;border:1px solid #ccc;border-radius:12px;padding:12px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.15)";
+          var p = document.createElement("p");
+          p.textContent = "読み込みが止まってしまったようです。";
+          p.style.cssText = "margin:0 0 8px;font-size:14px";
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "読み込み直す";
+          btn.style.cssText = "min-height:44px;padding:0 20px;border-radius:10px;border:0;background:#1565c0;color:#fff;font-size:16px;font-weight:700";
+          btn.onclick = function () {
+            try { sessionStorage.removeItem(FLAG); } catch (e) {}
+            location.reload();
+          };
+          box.appendChild(p);
+          box.appendChild(btn);
+          document.body.appendChild(box);
+        }
+        var timer = setInterval(function () {
+          if (!stillLoading()) {
+            try { sessionStorage.removeItem(FLAG); } catch (e) {}
+            clearInterval(timer);
+            return;
+          }
+          if (Date.now() - started < LIMIT) return;
+          var done = false;
+          try { done = sessionStorage.getItem(FLAG) === "1"; } catch (e) {}
+          if (!done) {
+            try { sessionStorage.setItem(FLAG, "1"); } catch (e) {}
+            location.reload();
+          } else {
+            clearInterval(timer);
+            showManualButton();
+          }
+        }, 2000);
+      })();
+    </script>
   </body>
 </html>
